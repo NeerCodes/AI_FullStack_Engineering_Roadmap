@@ -105,3 +105,22 @@ Training and fine-tuning are studying, RAG is memory, guardrails are rules, and 
 
 **Q6. Why use LangGraph instead of a simple linear chain for agents?**
 * Real agents need cycles, retries, conditional branching, persisted state, and human-in-the-loop approvals—things a directed graph handles much more reliably than a straight pipeline.
+
+**Q7. How does context window differ from RAG?**
+* The context window is the model's temporary working memory during a single run, whereas RAG is an external retrieval system that fetches relevant chunks from large document collections before generation.
+
+**Q8. What is the difference between keyword search (BM25) and vector search?**
+* Keyword search matches exact words or stems (great for SKUs, error codes, and exact names), while vector search matches semantic meaning. Hybrid search combines both to get higher recall.
+
+**Q9. What is prompt injection, and where do guardrails fit in?**
+* Prompt injection happens when untrusted text (like a webpage, email, or PDF) tries to hijack the model's instructions. Guardrails help detect or isolate untrusted inputs, validate outputs, and block policy violations.
+
+**Q10. When should you NOT use fine-tuning?**
+* Avoid fine-tuning when the main problem is missing or changing facts (use RAG first), when prompt engineering or few-shot examples already work, or when you lack clean, representative labeled data.
+
+**Q11. What is chunking in RAG, and why does chunk size matter?**
+* Chunking splits long documents into smaller pieces before embedding. Too small and you lose context; too large and you dilute retrieval precision and waste context window tokens.
+
+**Q12. How do you evaluate an LLM or RAG system in production?**
+* Combine automated metrics (retrieval recall/precision, faithfulness/groundedness, JSON/schema pass rates, latency, token cost) with LLM-as-a-judge checks and human review on real failure cases.
+
