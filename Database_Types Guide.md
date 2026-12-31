@@ -208,4 +208,3 @@ In system design interviews, selecting the right database is rarely about naming
   Look for `LIKE '%term%'` full-table scans being slow and unable to handle typos, relevance ranking, or autocomplete well.
 * **When is Cassandra a poor choice?**
   Look for workloads requiring complex joins, ad-hoc querying on non-partition keys, or strict multi-row ACID transactions.
-```[cite: 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
