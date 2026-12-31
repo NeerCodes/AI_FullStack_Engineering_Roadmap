@@ -129,3 +129,85 @@ Most mature applications use **polyglot persistence**—pairing databases instea
 ### System Design / Polyglot Persistence
 * **Design the storage layer for an AI RAG assistant with user auth and usage billing.** Look for SQL (users, entitlements, invoices), Vector DB (chunk embeddings + tenant metadata), object storage (raw docs), and time-series/logs (latency, token spend, evals).
 * **How do you keep a SQL source of truth in sync with a Vector DB or search index?** Look for CDC (Change Data Capture), transactional outbox/event queues, retryable async workers, and eventual-consistency handling.
+
+
+
+
+
+---
+
+## Real-World System Design Case Study: Ride-Booking App (Uber-Style Architecture)
+
+In system design interviews, selecting the right database is rarely about naming a single popular engine—it is about matching **each data pattern** to the database built for it and explaining **why**.
+
+| Feature / Data | Database / Engine | Database Type | Why It Fits |
+| :--- | :--- | :--- | :--- |
+| **OTP Verification** | **Redis** | In-Memory Key-Value Store | Stored in RAM for ultra-low latency; **TTL (Time-To-Live)** automatically expires keys (e.g., after 1 minute). |
+| **Nearby Drivers** | **PostGIS** *(on PostgreSQL)* | Spatial / Geospatial DB | Built-in spatial/location indexing finds all drivers within a radius in a single fast query. |
+| **Pickup Search** | **Elasticsearch** | Full-Text Search Engine | Handles partial words, autocomplete, and typos (e.g., typing `"Indirana"` returns `"Indiranagar"`). |
+| **Ride Location History** | **Cassandra** | Wide-Column NoSQL | Engineered for massive, sustained write throughput (hundreds of thousands of writes/sec) without choking. |
+| **Bookings & Payments** | **PostgreSQL** | Relational SQL (ACID) | Enforces all-or-nothing transactions—money deducted and booking confirmed must both succeed, or neither does. |
+| **Analytics & Reports** | **Snowflake** | Data Warehouse (OLAP) | Isolates heavy analytical queries from the live booking DB so customer bookings stay fast. |
+
+---
+
+### Deep Dive on Each Specialized Engine
+
+#### 1. In-Memory Key-Value Store (e.g., Redis)
+* **How it works:** Keeps data in RAM instead of disk for sub-millisecond reads and writes, with native support for **TTL (Time-To-Live)** expiration.
+* **Primary example:** **OTP codes**—a 6-digit OTP is stored with a 60-second TTL so it validates instantaneously and deletes itself automatically when expired.
+* **Another example:** **API rate limiting / user sessions**—tracking request counts per user per minute or storing active login tokens that expire on inactivity.
+
+#### 2. Spatial / Geospatial Database (e.g., PostGIS)
+* **How it works:** Extends a relational database with geographic data types (points, polygons, distances) and built-in **spatial indexes** (like R-trees/GiST).
+* **Primary example:** **Finding nearby drivers**—given a rider's GPS coordinates, a single indexed query returns all available cabs within a 2 km radius.
+* **Another example:** **Food delivery / geofencing**—checking which restaurants deliver to a user's polygon boundary or triggering alerts when a fleet vehicle enters a zone.
+
+#### 3. Full-Text Search Engine (e.g., Elasticsearch)
+* **How it works:** Uses **inverted indexes** and fuzzy-matching algorithms tuned for human text queries, prefix autocomplete, and typo tolerance.
+* **Primary example:** **Pickup location search**—when a user types a partial or misspelled name like `"Indirana"`, it immediately ranks `"Indiranagar"`, `"Indira Nagar Metro"`, and `"Indiranagar 100 Feet Rd"`.
+* **Another example:** **E-commerce product search**—handling misspellings (e.g., `"runing shose"`), synonyms, and faceted filters (brand, price, size).
+
+#### 4. Write-Heavy Wide-Column Store (e.g., Cassandra)
+* **How it works:** Uses a distributed, masterless architecture with log-structured storage (LSM-trees) optimized for append-heavy writes across many nodes.
+* **Primary example:** **Continuous ride location history**—ingesting GPS pings from millions of active rides per second (e.g., 800K+ writes/sec) for durable history logging.
+* **Another example:** **IoT sensor streams / messaging history**—storing billions of time-ordered events or chat messages where writes vastly outnumber complex joins.
+
+#### 5. Relational SQL / ACID (e.g., PostgreSQL)
+* **How it works:** Guarantees **Atomicity, Consistency, Isolation, and Durability (ACID)** so multi-step updates never leave data in a half-finished state.
+* **Primary example:** **Booking & payment confirmation**—charging the customer and assigning the ride occur atomically; partial states (*money deducted without a booking*) are prevented.
+* **Another example:** **Ticket / inventory reservation**—preventing double-booking of the last concert seat or airline ticket under concurrent requests.
+
+#### 6. Data Warehouse / OLAP (e.g., Snowflake)
+* **How it works:** Stores historical data in columnar format inside a separate analytical platform optimized for large scans, aggregations, and BI reporting.
+* **Primary example:** **Business & operations reports**—running heavy aggregations over millions of past rides without slowing down live transactional bookings in PostgreSQL.
+* **Another example:** **Monthly revenue & cohort dashboards**—finance and product teams querying years of order history without impacting checkout latency.
+
+---
+
+### Additional Key Terms
+
+| Term | Plain-Language Meaning |
+| :--- | :--- |
+| **TTL (Time-To-Live)** | An automatic expiration timer attached to a key so temporary data cleans itself up. |
+| **In-Memory Storage** | Keeping data in RAM rather than on disk for microsecond/millisecond access. |
+| **Spatial Index** | A specialized index (e.g., R-tree/GiST) that speeds up radius, distance, and bounding-box queries. |
+| **Fuzzy / Typo-Tolerant Search** | Matching user input to intended terms despite misspellings or incomplete words. |
+| **ACID** | Atomicity, Consistency, Isolation, Durability—guarantees that prevent partial or corrupted transactions. |
+| **OLTP vs. OLAP** | **OLTP** (Online Transaction Processing) handles fast, live user actions; **OLAP** (Online Analytical Processing) handles heavy historical reporting. |
+
+---
+
+### Additional Interview Questions (System Design Focus)
+
+* **Why not store OTPs in PostgreSQL instead of Redis?**
+  Look for disk vs. RAM latency, unnecessary write/vacuum load from short-lived rows, and native TTL auto-expiration.
+* **Why shouldn't you run heavy analytics/reporting queries directly on your primary booking database?**
+  Look for resource contention (CPU, memory, I/O locks), increased checkout/booking latency, and separating OLTP from OLAP (read replicas or a data warehouse like Snowflake).
+* **How do you justify using Elasticsearch alongside PostgreSQL?**
+  Look for `LIKE '%term%'` full-table scans being slow and unable to handle typos, relevance ranking, or autocomplete well.
+* **When is Cassandra a poor choice?**
+  Look for workloads requiring complex joins, ad-hoc querying on non-partition keys, or strict multi-row ACID transactions.
+```[cite: 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+Paste that at the bottom of `DB-Types-Guide.md` in VS Code, save, and commit it with `git add DB-Types-Guide.md && git commit -m "Add Uber-style system design DB breakdown"`.
