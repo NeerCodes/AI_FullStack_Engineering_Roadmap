@@ -209,5 +209,3 @@ In system design interviews, selecting the right database is rarely about naming
 * **When is Cassandra a poor choice?**
   Look for workloads requiring complex joins, ad-hoc querying on non-partition keys, or strict multi-row ACID transactions.
 ```[cite: 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-
-Paste that at the bottom of `DB-Types-Guide.md` in VS Code, save, and commit it with `git add DB-Types-Guide.md && git commit -m "Add Uber-style system design DB breakdown"`.
